@@ -39,15 +39,17 @@ export default async function CityLandingPage(context: {
     notFound();
   }
 
-  const properties = await prisma.parkingProperty.findMany({
-    where: {
-      isPublished: true,
-      verificationStatus: "APPROVED",
-      city: { equals: city.name, mode: "insensitive" },
-    },
-    include: { pricingRule: true },
-    take: 24,
-  });
+  const properties = await prisma.parkingProperty
+    .findMany({
+      where: {
+        isPublished: true,
+        verificationStatus: "APPROVED",
+        city: { equals: city.name, mode: "insensitive" },
+      },
+      include: { pricingRule: true },
+      take: 24,
+    })
+    .catch(() => []);
 
   return (
     <PublicShell>
