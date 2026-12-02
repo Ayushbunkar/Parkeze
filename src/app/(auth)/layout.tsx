@@ -1,4 +1,5 @@
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { CarFront, QrCode, ShieldCheck, Zap } from "lucide-react";
 import { ThemeToggle } from "@/components/ds";
@@ -35,6 +36,14 @@ export default function AuthLayout({
               <p className="text-sm text-slate-300">
                 One unified account for drivers, property owners, and gate attendants.
               </p>
+              <div className="relative h-36 w-full overflow-hidden rounded-xl border border-white/15">
+                <Image
+                  src="/images/ev-charging-bay.jpg"
+                  alt="ParkEazy EV charging bay"
+                  fill
+                  className="object-cover"
+                />
+              </div>
             </div>
 
             <div className="mt-8 space-y-3 border-t border-white/10 pt-6 text-xs text-slate-200">

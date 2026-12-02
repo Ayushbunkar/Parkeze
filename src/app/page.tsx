@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Building2,
@@ -122,43 +123,49 @@ export default async function PublicHomePage() {
 
             {/* Digital Gate Pass & Bay Preview Card */}
             <div className="lg:col-span-5">
-              <div className="rounded-[var(--radius-xl)] border border-white/15 bg-gradient-to-br from-[#102A56] via-[#0F2347] to-[#0B1220] p-5 text-white shadow-2xl">
-                <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB]">
-                      <CarFront className="h-4 w-4 text-white" />
+              <div className="overflow-hidden rounded-[var(--radius-xl)] border border-white/15 bg-gradient-to-br from-[#102A56] via-[#0F2347] to-[#0B1220] text-white shadow-2xl">
+                <div className="relative h-40 w-full overflow-hidden">
+                  <Image
+                    src="/images/hero-garage.jpg"
+                    alt="Verified smart covered parking garage with bay indicator lights"
+                    fill
+                    className="object-cover"
+                    priority
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0F2347] via-[#0F2347]/40 to-transparent" />
+                  <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between">
+                    <span className="rounded-full bg-[#14B8A6]/90 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow">
+                      CONFIRMED PASS
                     </span>
-                    <div>
-                      <p className="text-xs font-semibold text-white">Digital Gate Pass</p>
-                      <p className="text-[11px] text-slate-300">Sample Pass Preview</p>
+                    <span className="text-[11px] font-medium text-slate-200">
+                      Sample Live Bay
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-5">
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="rounded-lg bg-white/5 p-3">
+                      <p className="text-[11px] text-slate-400">Assigned Bay</p>
+                      <p className="mt-0.5 font-mono text-base font-bold text-white">B2-14</p>
+                      <p className="text-[11px] text-[#5EEAD4]">Covered · EV Ready</p>
+                    </div>
+                    <div className="rounded-lg bg-white/5 p-3">
+                      <p className="text-[11px] text-slate-400">Gate Entry PIN</p>
+                      <p className="mt-0.5 font-mono text-base font-bold tracking-wider text-white">
+                        842 910
+                      </p>
+                      <p className="text-[11px] text-slate-300">QR + PIN Verified</p>
                     </div>
                   </div>
-                  <span className="rounded-full bg-[#14B8A6]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#5EEAD4]">
-                    CONFIRMED
-                  </span>
-                </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
-                  <div className="rounded-lg bg-white/5 p-3">
-                    <p className="text-[11px] text-slate-400">Assigned Bay</p>
-                    <p className="mt-0.5 font-mono text-base font-bold text-white">B2-14</p>
-                    <p className="text-[11px] text-[#5EEAD4]">Covered · EV Ready</p>
+                  <div className="mt-4 flex items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs">
+                    <div className="flex items-center gap-2">
+                      <MapPin className="h-4 w-4 text-[#14B8A6]" />
+                      <span className="text-slate-200">North Gate Entrance · Verified</span>
+                    </div>
+                    <QrCode className="h-5 w-5 text-slate-200" />
                   </div>
-                  <div className="rounded-lg bg-white/5 p-3">
-                    <p className="text-[11px] text-slate-400">Gate Entry PIN</p>
-                    <p className="mt-0.5 font-mono text-base font-bold tracking-wider text-white">
-                      842 910
-                    </p>
-                    <p className="text-[11px] text-slate-300">QR + PIN Verified</p>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs">
-                  <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-[#14B8A6]" />
-                    <span className="text-slate-200">North Gate Entrance · Verified</span>
-                  </div>
-                  <QrCode className="h-5 w-5 text-slate-200" />
                 </div>
               </div>
             </div>
@@ -166,6 +173,56 @@ export default async function PublicHomePage() {
 
           <div className="mt-8">
             <PublicHomeSearch />
+          </div>
+        </section>
+
+        {/* Verified Parking Environments Showcase */}
+        <section className="space-y-6">
+          <div className="space-y-1">
+            <h2 className="text-h1">Parking Spaces Built for Every Trip</h2>
+            <p className="text-sm text-[var(--text-muted)]">
+              Covered smart garages, dedicated EV charging bays, and verified hotel &amp; commercial lots.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {[
+              {
+                title: "Smart Covered Garages",
+                subtitle: "24/7 CCTV, clear bay numbering, and instant QR gate access.",
+                image: "/images/hero-garage.jpg",
+                badge: "Covered Bays",
+              },
+              {
+                title: "EV Charging Hubs",
+                subtitle: "Filter for dedicated EV charging bays with verified availability.",
+                image: "/images/ev-charging-bay.jpg",
+                badge: "EV Ready",
+              },
+              {
+                title: "Hotels & Commercial Lots",
+                subtitle: "Book authorized hotel, office, and shopping complex spaces.",
+                image: "/images/hotel-valet-lot.jpg",
+                badge: "Verified Partners",
+              },
+            ].map((spot) => (
+              <Card key={spot.title} variant="elevated" className="overflow-hidden card-interactive">
+                <div className="relative h-44 w-full">
+                  <Image
+                    src={spot.image}
+                    alt={spot.title}
+                    fill
+                    className="object-cover"
+                  />
+                </div>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-base">{spot.title}</CardTitle>
+                    <Badge variant="teal">{spot.badge}</Badge>
+                  </div>
+                  <CardDescription>{spot.subtitle}</CardDescription>
+                </CardHeader>
+              </Card>
+            ))}
           </div>
         </section>
 
