@@ -16,33 +16,43 @@ export default async function CustomerAccountPage() {
 
   const [bookingsRows, vehiclesRows, savedRows, notifRows, ticketRows] =
     await Promise.all([
-      prisma.propertyBooking.findMany({
-        where: { customerId: actor.id },
-        include: {
-          property: { select: { id: true, name: true, addressLine1: true, city: true } },
-        },
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.customerVehicle.findMany({
-        where: { userId: actor.id },
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.savedProperty.findMany({
-        where: { userId: actor.id },
-        include: {
-          property: {
-            include: { pricingRule: true },
+      prisma.propertyBooking
+        .findMany({
+          where: { customerId: actor.id },
+          include: {
+            property: { select: { id: true, name: true, addressLine1: true, city: true } },
           },
-        },
-      }),
-      prisma.customerNotification.findMany({
-        where: { userId: actor.id },
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.customerSupportTicket.findMany({
-        where: { userId: actor.id },
-        orderBy: { createdAt: "desc" },
-      }),
+          orderBy: { createdAt: "desc" },
+        })
+        .catch(() => []),
+      prisma.customerVehicle
+        .findMany({
+          where: { userId: actor.id },
+          orderBy: { createdAt: "desc" },
+        })
+        .catch(() => []),
+      prisma.savedProperty
+        .findMany({
+          where: { userId: actor.id },
+          include: {
+            property: {
+              include: { pricingRule: true },
+            },
+          },
+        })
+        .catch(() => []),
+      prisma.customerNotification
+        .findMany({
+          where: { userId: actor.id },
+          orderBy: { createdAt: "desc" },
+        })
+        .catch(() => []),
+      prisma.customerSupportTicket
+        .findMany({
+          where: { userId: actor.id },
+          orderBy: { createdAt: "desc" },
+        })
+        .catch(() => []),
     ]);
 
   const initialBookings: AccountBooking[] = bookingsRows.map((b) => ({
