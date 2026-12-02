@@ -1,7 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { CarFront } from "lucide-react";
-import { Button, ThemeToggle } from "@/components/ds";
+import { PublicNavActions } from "@/components/public/public-nav-actions";
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
@@ -35,17 +35,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2.5">
-            <ThemeToggle variant="icon" />
-            <Link href="/login">
-              <Button size="sm" variant="outline">
-                Sign In
-              </Button>
-            </Link>
-            <Link href="/register" className="hidden sm:inline-block">
-              <Button size="sm">Get Started</Button>
-            </Link>
-          </div>
+          <PublicNavActions />
         </div>
       </header>
 
