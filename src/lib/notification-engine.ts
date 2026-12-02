@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { isSmtpConfigured, sendSmtpEmail } from "@/lib/otp";
 
 export type NotificationAudience = "CUSTOMER" | "PROVIDER" | "ATTENDANT" | "ADMIN";
 export type NotificationChannel = "IN_APP" | "EMAIL" | "SMS";
@@ -112,6 +113,10 @@ async function deliverExternalChannel({
   if (channel === "EMAIL") {
     if (!recipientEmail) {
       return { ok: false, error: "Missing recipient email address." };
+    }
+    if (isSmtpConfigured()) {
+      await sendSmtpEmail({ to: recipientEmail, subject: title, text: message });
+      return { ok: true };
     }
     const webhookUrl = process.env.EMAIL_WEBHOOK_URL;
     if (webhookUrl) {

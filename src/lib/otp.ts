@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import nodemailer from "nodemailer";
 
 export function isPhoneOtpConfigured(): boolean {
   return Boolean(
@@ -8,8 +9,14 @@ export function isPhoneOtpConfigured(): boolean {
   );
 }
 
+export function isSmtpConfigured(): boolean {
+  return Boolean(
+    process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
+  );
+}
+
 export function isEmailConfigured(): boolean {
-  return Boolean(process.env.RESEND_API_KEY);
+  return isSmtpConfigured() || Boolean(process.env.RESEND_API_KEY);
 }
 
 export function generateOtpCode(): string {
@@ -61,6 +68,39 @@ export async function dispatchSmsOtp(
   return { delivered: false, channel: "dev_console" };
 }
 
+export async function sendSmtpEmail({
+  to,
+  subject,
+  html,
+  text,
+}: {
+  to: string;
+  subject: string;
+  html?: string;
+  text?: string;
+}): Promise<void> {
+  const port = Number(process.env.SMTP_PORT || 465);
+  const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port,
+    secure: port === 465,
+    auth: {
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASS,
+    },
+  });
+
+  await transporter.sendMail({
+    from:
+      process.env.EMAIL_FROM ||
+      `ParkEazy <${process.env.SMTP_USER || "no-reply@parkeazy.app"}>`,
+    to,
+    subject,
+    html,
+    text,
+  });
+}
+
 export async function dispatchTransactionalEmail({
   to,
   subject,
@@ -70,7 +110,16 @@ export async function dispatchTransactionalEmail({
   subject: string;
   html: string;
 }): Promise<void> {
-  if (isEmailConfigured()) {
+  if (isSmtpConfigured()) {
+    try {
+      await sendSmtpEmail({ to, subject, html });
+    } catch (err) {
+      console.error("[ParkEazy Email] SMTP failed:", err);
+    }
+    return;
+  }
+
+  if (process.env.RESEND_API_KEY) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
