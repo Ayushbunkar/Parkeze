@@ -9,31 +9,35 @@ import {
 export default async function CustomerHomePage() {
   const actor = await requirePageRole(["CUSTOMER", "SUPER_ADMIN"]);
 
-  const published = await prisma.parkingProperty.findMany({
-    where: { isPublished: true, verificationStatus: "APPROVED" },
-    include: {
-      pricingRule: true,
-      spaces: { where: { isActive: true, currentState: "AVAILABLE" } },
-      reviews: { select: { rating: true } },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 6,
-  });
+  const published = await prisma.parkingProperty
+    .findMany({
+      where: { isPublished: true, verificationStatus: "APPROVED" },
+      include: {
+        pricingRule: true,
+        spaces: { where: { isActive: true, currentState: "AVAILABLE" } },
+        reviews: { select: { rating: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 6,
+    })
+    .catch(() => []);
 
-  const recentlyViewedRows = await prisma.recentlyViewedProperty.findMany({
-    where: { userId: actor.id },
-    include: {
-      property: {
-        include: {
-          pricingRule: true,
-          spaces: { where: { isActive: true, currentState: "AVAILABLE" } },
-          reviews: { select: { rating: true } },
+  const recentlyViewedRows = await prisma.recentlyViewedProperty
+    .findMany({
+      where: { userId: actor.id },
+      include: {
+        property: {
+          include: {
+            pricingRule: true,
+            spaces: { where: { isActive: true, currentState: "AVAILABLE" } },
+            reviews: { select: { rating: true } },
+          },
         },
       },
-    },
-    orderBy: { viewedAt: "desc" },
-    take: 3,
-  });
+      orderBy: { viewedAt: "desc" },
+      take: 3,
+    })
+    .catch(() => []);
 
   const mapSummary = (p: (typeof published)[number]): CustomerPropertySummary => ({
     id: p.id,
