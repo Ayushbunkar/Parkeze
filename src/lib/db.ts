@@ -16,7 +16,14 @@ function createPrismaClient() {
   } catch {
     schema = "public";
   }
-  const pool = new Pool({ connectionString });
+  const isCloudPooler =
+    connectionString.includes("supabase.com") ||
+    connectionString.includes("supabase.co") ||
+    connectionString.includes("sslmode=");
+  const pool = new Pool({
+    connectionString,
+    ...(isCloudPooler ? { ssl: { rejectUnauthorized: false } } : {}),
+  });
   const adapter = new PrismaPg(pool, { schema });
 
   return new PrismaClient({
