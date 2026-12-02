@@ -26,11 +26,18 @@ export async function GET() {
       },
       timestamp: new Date().toISOString(),
     });
-  } catch {
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown database error";
+    const code =
+      typeof err === "object" && err !== null && "code" in err
+        ? String((err as { code?: unknown }).code)
+        : undefined;
     return NextResponse.json(
       {
         status: "degraded",
         database: "unreachable",
+        code,
+        reason: message.replace(/postgres(ql)?:\/\/[^\s]+/gi, "[REDACTED]"),
         latencyMs: Date.now() - startedAt,
         timestamp: new Date().toISOString(),
       },
