@@ -86,7 +86,7 @@ export function PwaRegister() {
       )}
 
       {updateWaiting && (
-        <div className="fixed bottom-20 right-4 z-50 flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 shadow-lg safe-bottom">
+        <div className="fixed bottom-20 right-4 z-50 flex items-center gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface-elevated)] px-4 py-2.5 text-[var(--text-primary)] shadow-xl safe-bottom">
           <span className="text-xs font-medium">A new ParkEazy update is ready.</span>
           <Button size="sm" onClick={applyUpdate}>
             <RefreshCw className="h-3.5 w-3.5 mr-1" />
@@ -96,7 +96,7 @@ export function PwaRegister() {
       )}
 
       {installPrompt && !isOffline && (
-        <div className="fixed bottom-20 left-4 z-40 flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 shadow-lg safe-bottom md:bottom-4">
+        <div className="fixed bottom-20 left-4 z-50 flex items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface-elevated)] px-3.5 py-2 text-[var(--text-primary)] shadow-xl safe-bottom md:bottom-4">
           <span className="text-xs font-medium">Install ParkEazy App</span>
           <Button size="sm" variant="primary" onClick={triggerInstall}>
             <Download className="h-3.5 w-3.5 mr-1" />
