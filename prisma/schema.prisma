@@ -1,0 +1,1156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  CUSTOMER
+  PROVIDER_OWNER
+  PROVIDER_MANAGER
+  PARKING_ATTENDANT
+  SUPER_ADMIN
+  SUPPORT_AGENT
+  FINANCE_ADMIN
+}
+
+enum ProviderCategory {
+  GARAGE
+  SURFACE_LOT
+  MALL_COMMERCIAL
+  AIRPORT_TRANSIT
+  VALET_HUB
+  EV_HUB
+}
+
+enum ProviderStatus {
+  INCOMPLETE
+  PENDING_VERIFICATION
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum PropertyStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PAUSED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum SpaceCategory {
+  STANDARD
+  COMPACT
+  SUV
+  EV_CHARGING
+  ACCESSIBLE
+  MOTORCYCLE
+}
+
+enum SpaceOccupancyState {
+  AVAILABLE
+  HELD
+  BOOKED
+  OCCUPIED
+  BLOCKED
+  MAINTENANCE
+  INACTIVE
+}
+
+enum AvailabilityBlockType {
+  SLOT_BLOCK
+  TIME_RANGE_BLOCK
+  HOLIDAY
+  TEMPORARY_CLOSURE
+}
+
+enum BookingState {
+  SEARCHED
+  AVAILABILITY_CHECKED
+  TEMPORARILY_HELD
+  PAYMENT_PENDING
+  CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
+  COMPLETED
+  CANCELLED
+  EXPIRED
+  PAYMENT_FAILED
+  REFUND_PENDING
+  REFUNDED
+  DISPUTED
+  NO_SHOW
+}
+
+enum SettlementState {
+  PENDING
+  PROCESSING
+  PAID
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  phone         String?   @unique
+  phoneVerified Boolean   @default(false)
+  image         String?
+  role                UserRole  @default(CUSTOMER)
+  isActive            Boolean   @default(true)
+  deletionRequestedAt DateTime?
+  deletionReason      String?
+  createdAt           DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions        Session[]
+  accounts        Account[]
+  providerProfile ProviderProfile?
+  phoneOtps       PhoneOtp[]
+  auditLogs       AuditLog[]       @relation("AuditActor")
+  vehicles        CustomerVehicle[]
+  savedProperties SavedProperty[]
+  recentlyViewed  RecentlyViewedProperty[]
+  customerBookings PropertyBooking[] @relation("CustomerBookings")
+  customerNotifications CustomerNotification[]
+  customerTickets CustomerSupportTicket[]
+
+  @@index([role, isActive])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model PhoneOtp {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone     String
+  codeHash  String
+  expiresAt DateTime
+  consumed  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([phone, expiresAt])
+}
+
+model ProviderProfile {
+  id                 String           @id @default(cuid())
+  userId             String           @unique
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ownerName          String
+  businessName       String
+  businessEmail      String
+  phone              String
+  category           ProviderCategory
+  propertyCount      Int              @default(1)
+  addressLine1       String
+  city               String
+  state              String
+  postalCode         String
+  country            String           @default("US")
+  taxId                  String?
+  panNumber              String?
+  gstinNumber            String?
+  authorizedManagerName  String?
+  authorizedManagerEmail String?
+  bankAccountHolder      String?
+  bankIfsc               String?
+  bankAccountLast4       String?
+  bankVerified           Boolean          @default(false)
+  registrationNumber     String?
+  verificationNotes  String?
+  verificationDocUrl String?
+  status             ProviderStatus   @default(PENDING_VERIFICATION)
+  rejectionReason    String?
+  commissionRate     Decimal          @default(15.0) @db.Decimal(5, 2)
+  approvedAt         DateTime?
+  approvedById       String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  properties    ParkingProperty[]
+  settlements   SettlementRecord[]
+  notifications ProviderNotification[]
+  tickets       SupportTicket[]
+  payments      PaymentTransaction[]
+  ledgerEntries FinancialLedgerEntry[]
+
+  @@index([status])
+}
+
+model ParkingProperty {
+  id                           String           @id @default(cuid())
+  providerId                   String
+  provider                     ProviderProfile  @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  name                         String
+  category                     ProviderCategory
+  description                  String?
+  addressLine1                 String
+  city                         String
+  state                        String
+  postalCode                   String
+  country                      String           @default("US")
+  latitude                     Decimal          @db.Decimal(9, 6)
+  longitude                    Decimal          @db.Decimal(9, 6)
+  entranceLat                  Decimal?         @db.Decimal(9, 6)
+  entranceLng                  Decimal?         @db.Decimal(9, 6)
+  entranceLabel                String?
+  coverPhotoUrl                String?
+  entrancePhotoUrl             String?
+  layoutPhotoUrl               String?
+  photos                       String[]
+  amenities                    String[]
+  parkingRules                 String?
+  acceptedVehicleTypes         String[]         @default(["STANDARD", "SUV"])
+  contactPhone                 String?
+  contactEmail                 String?
+  accessInstructions           String?
+  verificationDocUrl           String?
+  verificationStatus           PropertyStatus   @default(DRAFT)
+  rejectionReason              String?
+  verificationExpiresAt        DateTime?
+  totalAuthorizedCapacity      Int
+  providerReservedCapacity     Int              @default(0)
+  marketplaceAllocatedCapacity Int              @default(0)
+  lastAvailabilityUpdatedAt    DateTime         @default(now())
+  availabilityCompliance       String           @default("COMPLIANT")
+  timezone                     String           @default("Asia/Kolkata")
+  openingHours                 Json?
+  isPublished                  Boolean          @default(false)
+  createdAt                    DateTime         @default(now())
+  updatedAt                    DateTime         @updatedAt
+
+  spaces             ParkingSpace[]
+  availabilityBlocks AvailabilityBlock[]
+  pricingRule        PropertyPricingRule?
+  staff              PropertyStaff[]
+  bookings           PropertyBooking[]
+  reviews            PropertyReview[]
+  savedBy            SavedProperty[]
+  viewedBy           RecentlyViewedProperty[]
+  verificationLogs   PropertyVerificationLog[]
+  walkInSessions     WalkInSession[]
+  discrepancyAlerts  InventoryDiscrepancyAlert[]
+
+  @@index([providerId, verificationStatus])
+}
+
+model PropertyVerificationLog {
+  id            String         @id @default(cuid())
+  propertyId    String
+  property      ParkingProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  actorId       String
+  status        PropertyStatus
+  notes         String?
+  requestedDocs String?
+  expiresAt     DateTime?
+  createdAt     DateTime       @default(now())
+
+  @@index([propertyId, createdAt])
+}
+
+model ParkingSpace {
+  id                   String              @id @default(cuid())
+  propertyId           String
+  property             ParkingProperty     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  identifier           String
+  floorOrZone          String?
+  category             SpaceCategory       @default(STANDARD)
+  vehicleCompatibility String[]
+  isCovered            Boolean             @default(true)
+  hasEvCharging        Boolean             @default(false)
+  isAccessible         Boolean             @default(false)
+  facilities           String[]
+  isActive             Boolean             @default(true)
+  currentState         SpaceOccupancyState @default(AVAILABLE)
+  lastStatusUpdatedAt  DateTime            @default(now())
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  blocks         AvailabilityBlock[]
+  bookings       PropertyBooking[]
+  walkInSessions WalkInSession[]
+
+  @@unique([propertyId, identifier])
+  @@index([propertyId, isActive, currentState])
+}
+
+model WalkInSession {
+  id            String          @id @default(cuid())
+  propertyId    String
+  property      ParkingProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  spaceId       String
+  space         ParkingSpace    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  vehiclePlate  String
+  customerName  String?
+  customerPhone String?
+  entryTime     DateTime        @default(now())
+  exitTime      DateTime?
+  status        String          @default("ACTIVE") // ACTIVE | COMPLETED
+  createdById   String
+  createdAt     DateTime        @default(now())
+
+  @@index([propertyId, status])
+  @@index([spaceId, status])
+}
+
+model InventoryDiscrepancyAlert {
+  id         String          @id @default(cuid())
+  propertyId String
+  property   ParkingProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  alertType  String
+  details    String
+  autoPaused Boolean         @default(false)
+  status     String          @default("OPEN")
+  createdAt  DateTime        @default(now())
+
+  @@index([propertyId, status])
+}
+
+model AvailabilityBlock {
+  id         String                @id @default(cuid())
+  propertyId String
+  property   ParkingProperty       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  spaceId    String?
+  space      ParkingSpace?         @relation(fields: [spaceId], references: [id], onDelete: SetNull)
+  blockType  AvailabilityBlockType
+  title      String
+  startAt    DateTime
+  endAt      DateTime
+  createdAt  DateTime              @default(now())
+
+  @@index([propertyId, startAt, endAt])
+}
+
+model PropertyPricingRule {
+  id                   String          @id @default(cuid())
+  propertyId           String          @unique
+  property             ParkingProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  hourlyPrice          Decimal         @db.Decimal(10, 2)
+  dailyPrice           Decimal         @db.Decimal(10, 2)
+  minDurationMinutes   Int             @default(60)
+  maxDurationMinutes   Int             @default(1440)
+  gracePeriodMinutes   Int             @default(15)
+  overtimeHourlyRate   Decimal         @db.Decimal(10, 2)
+  overnightPrice       Decimal         @db.Decimal(10, 2)
+  vehicleCategoryRates Json
+  cancellationPolicy   String          @default("Free cancellation up to 1 hour before arrival")
+  updatedAt            DateTime        @updatedAt
+}
+
+model PropertyStaff {
+  id          String          @id @default(cuid())
+  propertyId  String
+  property    ParkingProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  name        String
+  email       String
+  phone       String?
+  role        UserRole        @default(PARKING_ATTENDANT)
+  permissions String[]        @default(["gate:check_in_out", "gate:slot_override"])
+  status      String          @default("INVITED") // INVITED | ACTIVE | SUSPENDED
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+
+  @@unique([propertyId, email])
+}
+
+model PropertyBooking {
+  id                  String          @id @default(cuid())
+  bookingCode         String          @unique
+  idempotencyKey      String?         @unique
+  propertyId          String
+  property            ParkingProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  spaceId             String?
+  space               ParkingSpace?   @relation(fields: [spaceId], references: [id], onDelete: SetNull)
+  customerId          String?
+  customer            User?           @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: SetNull)
+  customerName        String
+  vehiclePlate        String
+  vehicleType         SpaceCategory?
+  startTime           DateTime
+  endTime             DateTime
+  actualCheckIn       DateTime?
+  actualCheckOut      DateTime?
+  holdExpiresAt       DateTime?
+  gracePeriodMinutes  Int             @default(15)
+  baseAmount          Decimal         @default(0) @db.Decimal(10, 2)
+  overtimeAmount      Decimal         @default(0) @db.Decimal(10, 2)
+  platformFee         Decimal         @default(0) @db.Decimal(10, 2)
+  taxAmount           Decimal         @default(0) @db.Decimal(10, 2)
+  discountAmount      Decimal         @default(0) @db.Decimal(10, 2)
+  refundableAmount    Decimal         @default(0) @db.Decimal(10, 2)
+  nonRefundableAmount Decimal         @default(0) @db.Decimal(10, 2)
+  totalAmount         Decimal         @db.Decimal(10, 2)
+  commissionAmount    Decimal         @db.Decimal(10, 2)
+  providerEarnings    Decimal         @db.Decimal(10, 2)
+  priceSnapshot       Json?
+  qrToken             String?
+  entryPin            String?
+  qrConsumedAt        DateTime?
+  overtimePaid        Boolean              @default(false)
+  status              BookingState         @default(TEMPORARILY_HELD)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  payments            PaymentTransaction[]
+  refunds             RefundTransaction[]
+  gateEvents          GateEventLog[]
+
+  @@index([propertyId, status, startTime, endTime])
+  @@index([spaceId, status, startTime, endTime])
+  @@index([customerId, status])
+  @@index([status, holdExpiresAt])
+}
+
+model CustomerVehicle {
+  id           String        @id @default(cuid())
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  licensePlate String
+  make         String
+  model        String
+  color        String?
+  vehicleType  SpaceCategory @default(STANDARD)
+  isDefault    Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+
+  @@unique([userId, licensePlate])
+}
+
+model SavedProperty {
+  id         String          @id @default(cuid())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   ParkingProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime        @default(now())
+
+  @@unique([userId, propertyId])
+}
+
+model RecentlyViewedProperty {
+  id         String          @id @default(cuid())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   ParkingProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  viewedAt   DateTime        @default(now())
+
+  @@unique([userId, propertyId])
+}
+
+model CustomerNotification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model CustomerSupportTicket {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   String
+  message   String
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+}
+
+model RecentSearch {
+  id         String   @id @default(cuid())
+  userId     String
+  query      String
+  latitude   Decimal? @db.Decimal(9, 6)
+  longitude  Decimal? @db.Decimal(9, 6)
+  searchedAt DateTime @default(now())
+
+  @@index([userId, searchedAt])
+}
+
+model SettlementRecord {
+  id               String          @id @default(cuid())
+  providerId       String
+  provider         ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  periodLabel      String
+  grossAmount      Decimal         @db.Decimal(12, 2)
+  commissionAmount Decimal         @db.Decimal(12, 2)
+  netAmount        Decimal         @db.Decimal(12, 2)
+  status           SettlementState @default(PENDING)
+  paidAt           DateTime?
+  createdAt        DateTime        @default(now())
+}
+
+model PropertyReview {
+  id                String          @id @default(cuid())
+  propertyId        String
+  property          ParkingProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  userId            String?
+  bookingId         String?         @unique
+  customerName      String
+  rating            Int
+  comment           String
+  reply             String?
+  repliedAt         DateTime?
+  isVerifiedBooking Boolean         @default(false)
+  moderationStatus  String          @default("APPROVED") // APPROVED | PENDING_MODERATION | HIDDEN | REJECTED
+  reportedCount     Int             @default(0)
+  reportReason      String?
+  createdAt         DateTime        @default(now())
+
+  @@index([propertyId, moderationStatus])
+}
+
+model ProviderNotification {
+  id         String          @id @default(cuid())
+  providerId String
+  provider   ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  title      String
+  message    String
+  category   String          @default("OPERATIONS")
+  isRead     Boolean         @default(false)
+  createdAt  DateTime        @default(now())
+}
+
+model SupportTicket {
+  id         String          @id @default(cuid())
+  providerId String
+  provider   ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  subject    String
+  message    String
+  status     String          @default("OPEN")
+  createdAt  DateTime        @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actor      User     @relation("AuditActor", fields: [actorId], references: [id], onDelete: Cascade)
+  action     String
+  targetType String
+  targetId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId])
+  @@index([targetType, targetId])
+}
+
+enum PaymentTxStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUND_PENDING
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum RefundTxStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum LedgerEntryType {
+  BOOKING_GROSS
+  PLATFORM_COMMISSION
+  PROVIDER_SHARE
+  PAYMENT_GATEWAY_FEE
+  REFUND_DEBIT
+  SETTLEMENT_PAYOUT
+}
+
+model PaymentTransaction {
+  id                String          @id @default(cuid())
+  bookingId         String
+  booking           PropertyBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  customerId        String?
+  providerId        String?
+  provider          ProviderProfile? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  gateway           String          @default("RAZORPAY")
+  razorpayOrderId   String          @unique
+  razorpayPaymentId String?         @unique
+  razorpaySignature String?
+  amount            Decimal         @db.Decimal(10, 2)
+  currency          String          @default("INR")
+  paymentFee        Decimal         @default(0) @db.Decimal(10, 2)
+  status            PaymentTxStatus @default(CREATED)
+  signatureVerified Boolean         @default(false)
+  webhookConfirmed  Boolean         @default(false)
+  failureReason     String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  refunds RefundTransaction[]
+
+  @@index([bookingId, status])
+  @@index([providerId, status])
+}
+
+model RefundTransaction {
+  id               String             @id @default(cuid())
+  paymentId        String
+  payment          PaymentTransaction @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  bookingId        String
+  booking          PropertyBooking    @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  razorpayRefundId String?            @unique
+  amount           Decimal            @db.Decimal(10, 2)
+  reason           String?
+  status           RefundTxStatus     @default(PENDING)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([bookingId])
+}
+
+model WebhookEventLog {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  eventType   String
+  payload     Json
+  processedAt DateTime @default(now())
+}
+
+model FinancialLedgerEntry {
+  id          String           @id @default(cuid())
+  bookingId   String?
+  paymentId   String?
+  providerId  String?
+  provider    ProviderProfile? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  entryType   LedgerEntryType
+  amount      Decimal          @db.Decimal(12, 2)
+  currency    String           @default("INR")
+  description String
+  createdAt   DateTime         @default(now())
+
+  @@index([providerId, entryType])
+  @@index([bookingId])
+}
+
+model GateEventLog {
+  id                 String          @id @default(cuid())
+  bookingId          String
+  booking            PropertyBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  propertyId         String
+  attendantId        String
+  eventType          String
+  verificationMethod String
+  overtimeAmount     Decimal         @default(0) @db.Decimal(10, 2)
+  notes              String?
+  occurredAt         DateTime        @default(now())
+
+  @@index([propertyId, occurredAt])
+  @@index([bookingId])
+}
+
+model IncidentReport {
+  id           String   @id @default(cuid())
+  propertyId   String
+  attendantId  String
+  bookingId    String?
+  vehiclePlate String?
+  category     String
+  severity     String   @default("MEDIUM")
+  description  String
+  status       String   @default("OPEN")
+  createdAt    DateTime @default(now())
+
+  @@index([propertyId, status])
+}
+
+model CityConfig {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  state           String
+  country         String   @default("US")
+  latitude        Decimal  @db.Decimal(9, 6)
+  longitude       Decimal  @db.Decimal(9, 6)
+  taxRate         Decimal  @default(8.0) @db.Decimal(5, 2)
+  platformFeeRate Decimal  @default(5.0) @db.Decimal(5, 2)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+}
+
+model FeatureFlag {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  description String
+  enabled     Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+}
+
+model PromoCode {
+  id               String            @id @default(cuid())
+  code             String            @unique
+  discountType     String            @default("FIXED") // FIXED | PERCENT
+  discountValue    Decimal           @db.Decimal(10, 2)
+  maxDiscount      Decimal?          @db.Decimal(10, 2)
+  minBookingAmount Decimal           @default(0) @db.Decimal(10, 2)
+  firstBookingOnly Boolean           @default(false)
+  providerId       String?
+  citySlug         String?
+  usageLimit       Int?
+  perCustomerLimit Int               @default(1)
+  usedCount        Int               @default(0)
+  stackable        Boolean           @default(false)
+  validFrom        DateTime          @default(now())
+  validUntil       DateTime?
+  isActive         Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  redemptions      PromoRedemption[]
+}
+
+model PromoRedemption {
+  id              String    @id @default(cuid())
+  promoId         String
+  promo           PromoCode @relation(fields: [promoId], references: [id], onDelete: Cascade)
+  userId          String
+  bookingId       String
+  discountApplied Decimal   @db.Decimal(10, 2)
+  createdAt       DateTime  @default(now())
+
+  @@unique([promoId, bookingId])
+  @@index([promoId, userId])
+}
+
+model LoyaltyLedger {
+  id           String    @id @default(cuid())
+  userId       String
+  pointsDelta  Int
+  sourceType   String    @default("BOOKING_EARN") // BOOKING_EARN | REFERRAL_REWARD | REDEMPTION | ADMIN_ADJUSTMENT | EXPIRY
+  reason       String
+  bookingId    String?
+  tierSnapshot String?
+  expiresAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model ReferralRecord {
+  id               String    @id @default(cuid())
+  referrerId       String
+  referralCode     String?
+  referredEmail    String
+  referredUserId   String?
+  rewardPoints     Int       @default(100)
+  status           String    @default("PENDING") // PENDING | QUALIFIED | REWARDED | REJECTED_FRAUD
+  qualifiedAt      DateTime?
+  rewardIssuedAt   DateTime?
+  suspiciousFlag   Boolean   @default(false)
+  suspiciousReason String?
+  createdAt        DateTime  @default(now())
+
+  @@index([referrerId])
+}
+
+model DisputeCase {
+  id              String    @id @default(cuid())
+  bookingId       String
+  propertyId      String?
+  openedById      String
+  category        String    @default("CUSTOMER_COMPLAINT")
+  reason          String
+  description     String
+  incidentTime    DateTime?
+  evidenceUrls    Json?
+  assignedToId    String?
+  status          String    @default("OPEN")
+  resolutionNotes String?
+  resolvedById    String?
+  auditTrail      Json?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status])
+  @@index([propertyId])
+}
+
+model FraudAlert {
+  id        String   @id @default(cuid())
+  userId    String?
+  bookingId String?
+  alertType String
+  severity  String   @default("MEDIUM")
+  details   String
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+
+  @@index([status])
+}
+
+model CorporateAccount {
+  id            String             @id @default(cuid())
+  companyName   String
+  domain        String             @unique
+  billingEmail  String?
+  planName      String             @default("CORPORATE_STANDARD")
+  creditLimit   Decimal            @default(0) @db.Decimal(12, 2)
+  monthlyBudget Decimal            @default(0) @db.Decimal(12, 2)
+  isActive      Boolean            @default(true)
+  createdAt     DateTime           @default(now())
+  members       CorporateMember[]
+  invoices      CorporateInvoice[]
+}
+
+model CorporateMember {
+  id               String           @id @default(cuid())
+  corporateId      String
+  corporate        CorporateAccount @relation(fields: [corporateId], references: [id], onDelete: Cascade)
+  userId           String?
+  email            String
+  role             String           @default("EMPLOYEE") // ADMIN | EMPLOYEE
+  monthlyAllowance Decimal          @default(0) @db.Decimal(10, 2)
+  status           String           @default("INVITED") // INVITED | ACTIVE | SUSPENDED
+  createdAt        DateTime         @default(now())
+
+  @@unique([corporateId, email])
+  @@index([userId])
+}
+
+model CorporateInvoice {
+  id            String           @id @default(cuid())
+  corporateId   String
+  corporate     CorporateAccount @relation(fields: [corporateId], references: [id], onDelete: Cascade)
+  periodLabel   String
+  totalAmount   Decimal          @db.Decimal(12, 2)
+  bookingsCount Int              @default(0)
+  status        String           @default("ISSUED") // DRAFT | ISSUED | PAID
+  createdAt     DateTime         @default(now())
+
+  @@index([corporateId, periodLabel])
+}
+
+model MonthlySubscription {
+  id                          String   @id @default(cuid())
+  userId                      String
+  propertyId                  String
+  spaceId                     String?
+  planName                    String
+  cadence                     String   @default("MONTHLY") // WEEKLY | MONTHLY | CONTRACT
+  monthlyPrice                Decimal  @db.Decimal(10, 2)
+  recurringDays               Json?
+  autoRenew                   Boolean  @default(true)
+  verifiedInventoryGuaranteed Boolean  @default(true)
+  status                      String   @default("ACTIVE")
+  startAt                     DateTime @default(now())
+  endAt                       DateTime
+
+  @@index([userId, status])
+}
+
+model BookingCreditLedger {
+  id            String    @id @default(cuid())
+  userId        String
+  amountDelta   Decimal   @db.Decimal(10, 2)
+  creditType    String    // PROMOTIONAL_CREDIT | COMPENSATION | REFUND_CREDIT | CAMPAIGN_REWARD | BOOKING_DEBIT
+  isPromotional Boolean   @default(true)
+  reason        String
+  bookingId     String?
+  approvedById  String?
+  expiresAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model EventParkingPackage {
+  id                    String   @id @default(cuid())
+  propertyId            String
+  title                 String
+  eventDate             DateTime
+  durationMinutes       Int
+  allocatedCapacity     Int
+  bookedCount           Int      @default(0)
+  packagePrice          Decimal  @db.Decimal(10, 2)
+  maxVehiclesPerBooking Int      @default(5)
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+
+  @@index([propertyId, eventDate])
+}
+
+model BookingWaitlist {
+  id           String        @id @default(cuid())
+  propertyId   String
+  customerId   String
+  vehicleType  SpaceCategory @default(STANDARD)
+  desiredStart DateTime
+  desiredEnd   DateTime
+  status       String        @default("WAITING") // WAITING | NOTIFIED | EXPIRED
+  createdAt    DateTime      @default(now())
+
+  @@index([propertyId, status])
+}
+
+model NotificationPreference {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  inAppEnabled   Boolean  @default(true)
+  emailEnabled   Boolean  @default(true)
+  smsEnabled     Boolean  @default(false)
+  quietHoursFrom String?
+  quietHoursTo   String?
+  mutedEvents    Json?
+  updatedAt      DateTime @updatedAt
+}
+
+model NotificationDispatchLog {
+  id                  String    @id @default(cuid())
+  dedupeKey           String    @unique
+  audience            String    // CUSTOMER | PROVIDER | ATTENDANT | ADMIN
+  eventType           String
+  channel             String    // IN_APP | EMAIL | SMS
+  recipientUserId     String?
+  recipientProviderId String?
+  recipientEmail      String?
+  recipientPhone      String?
+  title               String
+  message             String
+  payload             Json?
+  status              String    @default("PENDING") // PENDING | SENT | FAILED | SKIPPED_PREFERENCE | DEAD_LETTER
+  attempts            Int       @default(0)
+  maxAttempts         Int       @default(3)
+  lastError           String?
+  nextRetryAt         DateTime?
+  sentAt              DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([status, nextRetryAt])
+  @@index([recipientUserId, createdAt])
+  @@index([recipientProviderId, createdAt])
+}
+
+model SupportTicketRecord {
+  id              String                 @id @default(cuid())
+  ticketNumber    String                 @unique
+  requesterRole   String                 // CUSTOMER | PROVIDER
+  userId          String
+  providerId      String?
+  bookingId       String?
+  propertyId      String?
+  category        String                 @default("OTHER")
+  priority        String                 @default("MEDIUM") // LOW | MEDIUM | HIGH | URGENT
+  status          String                 @default("OPEN")   // OPEN | IN_PROGRESS | WAITING_ON_USER | RESOLVED | CLOSED
+  subject         String
+  description     String
+  assignedToId    String?
+  resolutionNotes String?
+  resolvedAt      DateTime?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  messages        SupportTicketMessage[]
+  history         SupportTicketHistory[]
+
+  @@index([userId, status])
+  @@index([providerId, status])
+  @@index([status, priority])
+}
+
+model SupportTicketMessage {
+  id          String              @id @default(cuid())
+  ticketId    String
+  ticket      SupportTicketRecord @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderId    String
+  senderRole  String
+  body        String
+  attachments Json?
+  isInternal  Boolean             @default(false)
+  createdAt   DateTime            @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+model SupportTicketHistory {
+  id        String              @id @default(cuid())
+  ticketId  String
+  ticket    SupportTicketRecord @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  actorId   String
+  action    String
+  fromValue String?
+  toValue   String?
+  note      String?
+  createdAt DateTime            @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+model StaffShift {
+  id            String    @id @default(cuid())
+  propertyId    String
+  staffId       String
+  shiftDate     DateTime
+  startTime     String
+  endTime       String
+  assignedTasks Json?
+  attendance    String    @default("SCHEDULED") // SCHEDULED | CHECKED_IN | COMPLETED | ABSENT
+  checkedInAt   DateTime?
+  checkedOutAt  DateTime?
+  notes         String?
+  createdAt     DateTime  @default(now())
+
+  @@index([propertyId, shiftDate])
+  @@index([staffId, shiftDate])
+}
+
+model PricingScheduleRule {
+  id           String    @id @default(cuid())
+  propertyId   String
+  name         String
+  ruleType     String    // WEEKDAY | WEEKEND | PEAK | OFF_PEAK | OVERNIGHT | EVENT | SEASONAL | HOLIDAY
+  multiplier   Decimal   @default(1.0) @db.Decimal(5, 2)
+  flatOverride Decimal?  @db.Decimal(10, 2)
+  startAt      DateTime?
+  endAt        DateTime?
+  daysOfWeek   Json?
+  hoursRange   String?
+  explanation  String
+  isActive     Boolean   @default(true)
+  createdById  String
+  createdAt    DateTime  @default(now())
+
+  @@index([propertyId, isActive])
+}
+
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  eventName  String
+  citySlug   String?
+  locality   String?
+  propertyId String?
+  sessionId  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([eventName, createdAt])
+  @@index([citySlug, createdAt])
+  @@index([propertyId, createdAt])
+}
+
+model ScheduledReportConfig {
+  id             String    @id @default(cuid())
+  recipientEmail String
+  reportType     String    // PLATFORM | FUNNEL | LOCATION | FINANCIAL
+  cadence        String    @default("WEEKLY") // DAILY | WEEKLY | MONTHLY
+  filters        Json?
+  isActive       Boolean   @default(true)
+  lastSentAt     DateTime?
+  createdById    String
+  createdAt      DateTime  @default(now())
+}
+
+model IoTDeviceRegistry {
+  id                     String           @id @default(cuid())
+  propertyId             String
+  spaceId                String?
+  deviceType             String           // OCCUPANCY_SENSOR | GATE_CONTROLLER | ANPR_CAMERA | COUNTER
+  deviceSerial           String           @unique
+  secretHash             String
+  anprLegalAuthorized    Boolean          @default(false)
+  healthStatus           String           @default("ONLINE") // ONLINE | OFFLINE | DEGRADED
+  lastHeartbeatAt        DateTime?
+  consecutiveFailures    Int              @default(0)
+  isActive               Boolean          @default(true)
+  createdAt              DateTime         @default(now())
+  events                 IoTDeviceEvent[]
+  gateCommands           IoTGateCommand[]
+
+  @@index([propertyId, deviceType])
+}
+
+model IoTDeviceEvent {
+  id         String            @id @default(cuid())
+  deviceId   String
+  device     IoTDeviceRegistry @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  eventType  String            // OCCUPANCY_CHANGED | VEHICLE_DETECTED | ANPR_READ | HEARTBEAT | GATE_OPENED | GATE_CLOSED | ERROR
+  payload    Json
+  processed  Boolean           @default(true)
+  errorNote  String?
+  createdAt  DateTime          @default(now())
+
+  @@index([deviceId, createdAt])
+}
+
+model IoTGateCommand {
+  id             String            @id @default(cuid())
+  deviceId       String
+  device         IoTDeviceRegistry @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  bookingId      String?
+  command        String            // UNLOCK | LOCK | EMERGENCY_OPEN
+  issuedById     String
+  status         String            @default("PENDING") // PENDING | EXECUTED | FAILED | DEAD_LETTER
+  attempts       Int               @default(0)
+  lastError      String?
+  executedAt     DateTime?
+  createdAt      DateTime          @default(now())
+
+  @@index([deviceId, status])
+}
+
+model PricingSuggestion {
+  id              String    @id @default(cuid())
+  propertyId      String
+  currentHourly   Decimal   @db.Decimal(10, 2)
+  suggestedHourly Decimal   @db.Decimal(10, 2)
+  minAllowed      Decimal   @db.Decimal(10, 2)
+  maxAllowed      Decimal   @db.Decimal(10, 2)
+  rationale       String
+  status          String    @default("PENDING_APPROVAL") // PENDING_APPROVAL | APPROVED | REJECTED
+  reviewedById    String?
+  reviewedAt      DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([propertyId, status])
+}
