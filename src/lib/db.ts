@@ -6,23 +6,40 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-function createPrismaClient() {
-  const connectionString =
+function resolvePostgresUrl(): string {
+  const candidates = [
+    process.env.DATABASE_URL,
+    process.env.DATABASE_URL_POOLED,
+    process.env.POSTGRES_URL,
+  ];
+  for (const url of candidates) {
+    if (url && (url.startsWith("postgres://") || url.startsWith("postgresql://"))) {
+      return url;
+    }
+  }
+  return (
     process.env.DATABASE_URL ??
-    "postgresql://postgres:password@localhost:5432/parkeaze?schema=public";
+    "postgresql://postgres:password@localhost:5432/parkeaze?schema=public"
+  );
+}
+
+function createPrismaClient() {
+  const connectionString = resolvePostgresUrl();
   let schema = "public";
   try {
     schema = new URL(connectionString).searchParams.get("schema") || "public";
   } catch {
     schema = "public";
   }
-  const isCloudPooler =
+  const isCloudDb =
     connectionString.includes("supabase.com") ||
     connectionString.includes("supabase.co") ||
+    connectionString.includes("prisma.io") ||
+    connectionString.includes("neon.tech") ||
     connectionString.includes("sslmode=");
   const pool = new Pool({
     connectionString,
-    ...(isCloudPooler ? { ssl: { rejectUnauthorized: false } } : {}),
+    ...(isCloudDb ? { ssl: { rejectUnauthorized: false } } : {}),
   });
   const adapter = new PrismaPg(pool, { schema });
 
