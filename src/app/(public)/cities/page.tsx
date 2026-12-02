@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "Choose a city to explore verified ParkEazy smart parking properties.",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 const DEFAULT_DIRECTORY_CITIES: CityDirectoryItem[] = [
   { id: "def-blr", name: "Bengaluru", slug: "bengaluru", state: "Karnataka", country: "IN", taxRate: 18, propertyCount: 0, isConfiguredActive: false },

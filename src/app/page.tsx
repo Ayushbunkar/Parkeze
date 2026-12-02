@@ -24,7 +24,7 @@ import { PublicShell } from "@/components/public/public-shell";
 import { PublicHomeSearch } from "@/components/public/public-home-search";
 import { prisma } from "@/lib/db";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "ParkEazy — Smart Parking Marketplace & Gate Operations",
