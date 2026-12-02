@@ -42,10 +42,10 @@ export interface CustomerPropertySummary {
 }
 
 const PRESET_LOCATIONS = [
-  { label: "New York, USA", lat: 40.758896, lng: -73.98513 },
-  { label: "San Francisco, USA", lat: 37.774929, lng: -122.419418 },
-  { label: "Chicago, USA", lat: 41.878113, lng: -87.629799 },
-  { label: "London, UK", lat: 51.507351, lng: -0.127758 },
+  { label: "Pune, India", lat: 18.52043, lng: 73.856744 },
+  { label: "Bangalore, India", lat: 12.971599, lng: 77.594566 },
+  { label: "Mumbai, India", lat: 19.075984, lng: 72.877656 },
+  { label: "Hyderabad, India", lat: 17.385044, lng: 78.486671 },
 ];
 
 export function CustomerHomeClient({
