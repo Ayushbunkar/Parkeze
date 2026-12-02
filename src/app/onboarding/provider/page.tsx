@@ -178,7 +178,7 @@ export default function ProviderOnboardingWizardPage() {
                       id="po-phone"
                       type="tel"
                       required
-                      placeholder="+1 555 890 1234"
+                      placeholder="+91 98765 43210"
                       value={form.phone}
                       onChange={(e) => update("phone", e.target.value)}
                     />

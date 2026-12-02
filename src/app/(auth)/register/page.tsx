@@ -177,7 +177,7 @@ export default function RegisterPage() {
                 id="reg-phone"
                 type="tel"
                 required
-                placeholder="+1 555 234 5678"
+                placeholder="+91 98765 43210"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 leftElement={<Phone className="h-4 w-4" />}
