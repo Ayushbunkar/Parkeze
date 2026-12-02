@@ -87,34 +87,85 @@ export default async function PublicHomePage() {
 
       <div className="space-y-16">
         {/* Hero Section */}
-        <section className="space-y-6 pt-4">
-          <div className="max-w-3xl space-y-4">
-            <Badge variant="teal" dot>
-              Verified Real-Time Parking Marketplace
-            </Badge>
-            <h1 className="text-display text-[var(--text-primary)]">
-              Find &amp; Reserve Verified Parking Before You Arrive
-            </h1>
-            <p className="text-body text-[var(--text-secondary)]">
-              Compare live bay availability, exact parking entrance coordinates, covered garages, and EV charging hubs across hotels, offices, malls, and residential complexes.
-            </p>
+        <section className="relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-subtle)] bg-mobility-grid p-6 sm:p-10">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            <div className="space-y-5 lg:col-span-7">
+              <Badge variant="teal" dot>
+                Verified Real-Time Parking Marketplace
+              </Badge>
+              <h1 className="text-display text-[var(--text-primary)] leading-[1.08]">
+                Find &amp; Reserve{" "}
+                <span className="bg-gradient-to-r from-[#2563EB] to-[#14B8A6] bg-clip-text text-transparent">
+                  Verified Parking
+                </span>{" "}
+                Before You Arrive
+              </h1>
+              <p className="text-body max-w-2xl text-[var(--text-secondary)]">
+                Compare live bay availability, exact parking entrance coordinates, covered garages, and EV charging hubs across hotels, offices, malls, and residential complexes.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium text-[var(--text-muted)]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-3 py-1.5">
+                  <ShieldCheck className="h-4 w-4 text-[var(--brand-teal)]" />
+                  Verified Providers Only
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-3 py-1.5">
+                  <QrCode className="h-4 w-4 text-[var(--brand-primary)]" />
+                  Anti-Replay QR &amp; PIN Gate Pass
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-3 py-1.5">
+                  <Zap className="h-4 w-4 text-[var(--brand-teal)]" />
+                  Instant Space Locking
+                </span>
+              </div>
+            </div>
+
+            {/* Digital Gate Pass & Bay Preview Card */}
+            <div className="lg:col-span-5">
+              <div className="rounded-[var(--radius-xl)] border border-white/15 bg-gradient-to-br from-[#102A56] via-[#0F2347] to-[#0B1220] p-5 text-white shadow-2xl">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB]">
+                      <CarFront className="h-4 w-4 text-white" />
+                    </span>
+                    <div>
+                      <p className="text-xs font-semibold text-white">Digital Gate Pass</p>
+                      <p className="text-[11px] text-slate-300">Sample Pass Preview</p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-[#14B8A6]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#5EEAD4]">
+                    CONFIRMED
+                  </span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
+                  <div className="rounded-lg bg-white/5 p-3">
+                    <p className="text-[11px] text-slate-400">Assigned Bay</p>
+                    <p className="mt-0.5 font-mono text-base font-bold text-white">B2-14</p>
+                    <p className="text-[11px] text-[#5EEAD4]">Covered · EV Ready</p>
+                  </div>
+                  <div className="rounded-lg bg-white/5 p-3">
+                    <p className="text-[11px] text-slate-400">Gate Entry PIN</p>
+                    <p className="mt-0.5 font-mono text-base font-bold tracking-wider text-white">
+                      842 910
+                    </p>
+                    <p className="text-[11px] text-slate-300">QR + PIN Verified</p>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-[#14B8A6]" />
+                    <span className="text-slate-200">North Gate Entrance · Verified</span>
+                  </div>
+                  <QrCode className="h-5 w-5 text-slate-200" />
+                </div>
+              </div>
+            </div>
           </div>
 
-          <PublicHomeSearch />
-
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-[var(--brand-teal)]" />
-              Verified Providers Only
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <QrCode className="h-4 w-4 text-[var(--brand-primary)]" />
-              Anti-Replay QR &amp; PIN Gate Pass
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Zap className="h-4 w-4 text-[var(--brand-teal)]" />
-              Instant Space Locking
-            </span>
+          <div className="mt-8">
+            <PublicHomeSearch />
           </div>
         </section>
 
@@ -147,7 +198,7 @@ export default async function PublicHomePage() {
                 icon: <QrCode className="h-5 w-5 text-[var(--brand-primary)]" />,
               },
             ].map((item) => (
-              <Card key={item.step} variant="elevated">
+              <Card key={item.step} variant="elevated" className="card-interactive">
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     {item.icon}

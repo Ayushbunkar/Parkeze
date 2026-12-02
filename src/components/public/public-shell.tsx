@@ -17,20 +17,20 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--text-secondary)]">
-            <Link href="/explore" className="hover:text-[var(--text-primary)]">
+          <nav className="hidden md:flex items-center gap-1 text-sm font-medium text-[var(--text-secondary)]">
+            <Link href="/explore" className="rounded-lg px-3 py-1.5 transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]">
               Find Parking
             </Link>
-            <Link href="/list-your-parking" className="hover:text-[var(--text-primary)]">
+            <Link href="/list-your-parking" className="rounded-lg px-3 py-1.5 transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]">
               List Your Parking
             </Link>
-            <Link href="/how-it-works" className="hover:text-[var(--text-primary)]">
+            <Link href="/how-it-works" className="rounded-lg px-3 py-1.5 transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]">
               How It Works
             </Link>
-            <Link href="/pricing" className="hover:text-[var(--text-primary)]">
+            <Link href="/pricing" className="rounded-lg px-3 py-1.5 transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]">
               Pricing
             </Link>
-            <Link href="/cities" className="hover:text-[var(--text-primary)]">
+            <Link href="/cities" className="rounded-lg px-3 py-1.5 transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]">
               Cities
             </Link>
           </nav>
