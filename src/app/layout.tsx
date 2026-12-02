@@ -21,6 +21,10 @@ export const metadata: Metadata = {
   description:
     "Unified mobile-first parking marketplace, provider operations, and gate verification.",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/icons/icon-192.svg",
+    apple: "/icons/icon-192.svg",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
